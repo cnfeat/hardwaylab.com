@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>硬笔书法字帖生成器 · A4 拼音米字格</title>
+<meta name="description" content="输入文字或选取小学—初中必背篇目，一键生成 A4 拼音米字格硬笔字帖，支持田英章、荆霄鹏、庞中华、司马彦等名家字库，导出可打印 PDF。">
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="fonts/tyz.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"TYZ";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/tyz.woff2") format("woff2");}
+@font-face{font-family:"JXP";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/jxp.woff2") format("woff2");}
+@font-face{font-family:"PZH";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/pzh.woff2") format("woff2");}
+@font-face{font-family:"SMY";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/smy.woff2") format("woff2");}
+@font-face{font-family:"LMI";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/lmi.woff2") format("woff2");}
+
+</style>
+<style>
+  :root{
+    --ink:#1f2328; --sub:#5c6672; --line:#e3ddd2; --paper:#ffffff;
+    --bg:#f4f1ea; --accent:#8a2e2e; --accent-soft:#f4e9e6; --gold:#b08d57;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
+    font-size:14px; line-height:1.6; -webkit-font-smoothing:antialiased;
+  }
+  header.top{
+    position:sticky; top:0; z-index:30;
+    background:rgba(244,241,234,.92); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .top-inner{max-width:1500px;margin:0 auto;padding:12px 20px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;}
+  .logo{font-family:"TYZ","KaiTi","STKaiti",serif;font-size:22px;letter-spacing:2px;color:var(--accent);font-weight:600;}
+  .logo-sub{font-size:12px;color:var(--sub);letter-spacing:1px;}
+  .top-spacer{flex:1;}
+  .top-tip{font-size:12px;color:var(--sub);}
+
+  .wrap{max-width:1500px;margin:0 auto;padding:18px 20px 60px;display:grid;grid-template-columns:376px minmax(0,1fr);gap:22px;align-items:start;}
+  @media (max-width:1080px){ .wrap{grid-template-columns:1fr;} }
+
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(60,45,25,.05);}
+  .side{position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto;padding:4px 0 18px;}
+  @media (max-width:1080px){ .side{position:static;max-height:none;} }
+  .sec{padding:14px 18px;border-bottom:1px dashed var(--line);}
+  .sec:last-child{border-bottom:none;}
+  .sec-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:.5px;color:var(--accent);margin-bottom:10px;}
+  .sec-title i{width:3px;height:13px;background:var(--gold);border-radius:2px;display:block;}
+  .hint{font-size:11.5px;color:var(--sub);line-height:1.55;margin-top:6px;}
+
+  textarea{
+    width:100%;min-height:112px;resize:vertical;border:1px solid var(--line);border-radius:9px;
+    padding:10px 12px;font-size:14px;line-height:1.9;color:var(--ink);background:#fdfcf9;
+    font-family:"TYZ","KaiTi","STKaiti",serif;
+  }
+  textarea:focus,input:focus,select:focus{outline:2px solid #e8d5c8;outline-offset:0;border-color:#d8c6b6;}
+  input[type=text],select{
+    width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;
+    background:#fdfcf9;color:var(--ink);font-family:inherit;
+  }
+  .row{display:flex;gap:8px;}
+  .row>*{flex:1;min-width:0;}
+  .field{margin-bottom:10px;}
+  .field:last-child{margin-bottom:0;}
+  .label{font-size:12px;color:var(--sub);margin-bottom:5px;display:flex;justify-content:space-between;gap:8px;}
+  .label b{color:var(--ink);font-weight:600;}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .chip{
+    border:1px solid var(--line);background:#fdfcf9;color:var(--ink);border-radius:20px;
+    padding:5px 12px;font-size:12.5px;cursor:pointer;transition:.15s;font-family:inherit;
+  }
+  .chip:hover{border-color:#cdb9a6;background:#fff;}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .swatch{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.12);}
+
+  .libbar{display:flex;gap:6px;margin-bottom:8px;}
+  .libbar .chip{flex:1;text-align:center;padding:4px 0;}
+  .liblist{max-height:196px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:#fdfcf9;}
+  .libitem{padding:6px 11px;font-size:13px;cursor:pointer;border-bottom:1px solid #f2eee6;display:flex;justify-content:space-between;gap:10px;}
+  .libitem:last-child{border-bottom:none;}
+  .libitem:hover{background:var(--accent-soft);}
+  .libitem span.t{font-family:"TYZ","KaiTi","STKaiti",serif;}
+  .libitem span.a{font-size:11.5px;color:var(--sub);white-space:nowrap;}
+
+  .btns{display:flex;gap:8px;margin-top:12px;}
+  button{font-family:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:11px 14px;font-size:14px;}
+  .btn-main{flex:1;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;letter-spacing:1px;}
+  .btn-main:hover{background:#752626;}
+  .btn-main:disabled{opacity:.6;cursor:progress;}
+  .btn-ghost{background:#fdfcf9;}
+  .btn-ghost:hover{background:#fff;}
+
+  .preview-area{min-height:60vh;}
+  .pv-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+  .pv-head h2{font-size:15px;margin:0;font-weight:600;letter-spacing:.5px;}
+  .pv-head .meta{font-size:12px;color:var(--sub);}
+  .pages{display:flex;flex-direction:column;gap:20px;align-items:center;}
+  .page-img{
+    width:100%;max-width:640px;height:auto;display:block;background:#fff;
+    box-shadow:0 4px 18px rgba(70,55,35,.13);border-radius:2px;
+  }
+  .empty{
+    background:#fff;border:1px dashed var(--line);border-radius:14px;padding:60px 20px;text-align:center;color:var(--sub);
+  }
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:7px;}
+  @keyframes sp{to{transform:rotate(360deg);}}
+  .toast{
+    position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(12px);
+    background:rgba(31,35,40,.92);color:#fff;padding:10px 18px;border-radius:22px;font-size:13px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:99;
+  }
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+  .colorbox{display:flex;align-items:center;gap:8px;margin-top:8px;}
+  .colorbox input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--line);border-radius:7px;background:#fff;cursor:pointer;}
+  .colorbox span{font-size:12px;color:var(--sub);}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="logo">硬笔字帖</div>
+    <div class="logo-sub">A4 · 拼音米字格 · 一键 PDF</div>
+    <div class="top-spacer"></div>
+    <div class="top-tip">输入任意文字，或从小学—初中篇目中选取，导出可打印字帖</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ===== 左侧控制台 ===== -->
+  <aside class="panel side">
+
+    <div class="sec">
+      <div class="sec-title"><i></i><span>一、书写内容</span></div>
+      <textarea id="txt" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:8px;">
+        <span class="hint" id="cnt" style="margin-top:0;flex:1;">共 0 字</span>
+        <button class="chip" id="btnClear" style="flex:0 0 auto;">清空</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title"><i></i><span>二、内置篇目（小学—初中必背）</span></div>
+      <div class="libbar">
+        <button class="chip on" data-stage="all">全部</button>
+        <button class="chip" data-stage="小学">小学</button>
+        <button class="chip" data-stage="初中">初中</button>
+        <button class="chip" data-stage="古文">古文</button>
+      </div>
+      <input type="text" id="libSearch" placeholder="搜索篇名 / 作者，如：静夜思、苏轼">
+      <div class="liblist" id="libList"></div>
+      <div class="hint">点击篇目即载入正文，标题与作者自动填好，可再自行修改。</div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title"><i></i><span>三、字帖字体</span></div>
+      <div class="chips" id="fontChips"></div>
+      <div class="hint">五套硬笔名家字库已内置，无需上传，点选即换。</div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title"><i></i><span>四、墨色</span></div>
+      <div class="chips" id="inkChips"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title"><i></i><span>五、版式</span></div>
+      <div class="field">
+        <div class="label"><span>拼音</span></div>
+        <div class="chips" id="pyChips">
+          <button class="chip on" data-py="1">有拼音</button>
+          <button class="chip" data-py="0">无拼音</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="label"><span>格线颜色</span><b id="gridName">淡青</b></div>
+        <div class="chips" id="gridChips"></div>
+        <div class="colorbox">
+          <input type="color" id="gridCustom" value="#8ec6c6">
+          <span>自定义格线颜色</span>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <div class="label"><span>每行格数</span></div>
+          <select id="cols">
+            <option value="8">8 格</option>
+            <option value="10" selected>10 格</option>
+            <option value="12">12 格</option>
+            <option value="14">14 格</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="label"><span>每页行数</span></div>
+          <select id="rows">
+            <option value="auto" selected>自动</option>
+            <option value="6">6 行</option>
+            <option value="7">7 行</option>
+            <option value="8">8 行</option>
+            <option value="9">9 行</option>
+            <option value="10">10 行</option>
+            <option value="11">11 行</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <div class="label"><span>练习方式</span></div>
+        <select id="mode">
+          <option value="demo" selected>通篇示范（整体临摹）</option>
+          <option value="trace">隔行临写（一行示范一行空白）</option>
+          <option value="first">首字示范（每行只给第一格）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title"><i></i><span>六、标题</span></div>
+      <div class="field">
+        <div class="label"><span>标题</span></div>
+        <input type="text" id="title" placeholder="如：静夜思">
+      </div>
+      <div class="field">
+        <div class="label"><span>副题（作者 · 说明）</span></div>
+        <input type="text" id="subtitle" placeholder="如：李白 · 田英章楷书 · 拼音米字格">
+      </div>
+      <div class="chips" id="titleChips">
+        <button class="chip on" data-title="1">显示标题</button>
+        <button class="chip" data-title="0">不显示标题</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="btns">
+        <button class="btn-main" id="btnGen">生成字帖</button>
+        <button class="btn-ghost" id="btnPdf">下载 PDF</button>
+      </div>
+      <div class="hint">A4 竖版 · 300 dpi，按实际纸张大小打印即可，无需缩放。</div>
+    </div>
+
+  </aside>
+
+  <!-- ===== 右侧预览 ===== -->
+  <main class="preview-area">
+    <div class="pv-head">
+      <h2>字帖预览</h2>
+      <span class="meta" id="pvMeta">—</span>
+    </div>
+    <div class="pages" id="pages">
+      <div class="empty">正在准备字库与示例，请稍候…</div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script defer src="js/pinyin-pro.min.js"></script>
+<script>/* ================= 内置篇目库：小学 · 初中 · 古文 ================= */
+const LIB = [
+  /* ---------- 小学 ---------- */
+  {t:"咏鹅",a:"骆宾王",d:"唐",s:"小学",x:"鹅，鹅，鹅，\n曲项向天歌。\n白毛浮绿水，\n红掌拨清波。"},
+  {t:"江南",a:"汉乐府",d:"汉",s:"小学",x:"江南可采莲，\n莲叶何田田。\n鱼戏莲叶间。\n鱼戏莲叶东，\n鱼戏莲叶西，\n鱼戏莲叶南，\n鱼戏莲叶北。"},
+  {t:"长歌行",a:"汉乐府",d:"汉",s:"小学",x:"青青园中葵，朝露待日晞。\n阳春布德泽，万物生光辉。\n常恐秋节至，焜黄华叶衰。\n百川东到海，何时复西归？\n少壮不努力，老大徒伤悲。"},
+  {t:"敕勒歌",a:"北朝民歌",d:"南北朝",s:"小学",x:"敕勒川，阴山下。\n天似穹庐，笼盖四野。\n天苍苍，野茫茫，\n风吹草低见牛羊。"},
+  {t:"春晓",a:"孟浩然",d:"唐",s:"小学",x:"春眠不觉晓，\n处处闻啼鸟。\n夜来风雨声，\n花落知多少。"},
+  {t:"静夜思",a:"李白",d:"唐",s:"小学",x:"床前明月光，\n疑是地上霜。\n举头望明月，\n低头思故乡。"},
+  {t:"古朗月行（节选）",a:"李白",d:"唐",s:"小学",x:"小时不识月，\n呼作白玉盘。\n又疑瑶台镜，\n飞在青云端。"},
+  {t:"夜宿山寺",a:"李白",d:"唐",s:"小学",x:"危楼高百尺，\n手可摘星辰。\n不敢高声语，\n恐惊天上人。"},
+  {t:"独坐敬亭山",a:"李白",d:"唐",s:"小学",x:"众鸟高飞尽，\n孤云独去闲。\n相看两不厌，\n只有敬亭山。"},
+  {t:"望庐山瀑布",a:"李白",d:"唐",s:"小学",x:"日照香炉生紫烟，\n遥看瀑布挂前川。\n飞流直下三千尺，\n疑是银河落九天。"},
+  {t:"赠汪伦",a:"李白",d:"唐",s:"小学",x:"李白乘舟将欲行，\n忽闻岸上踏歌声。\n桃花潭水深千尺，\n不及汪伦送我情。"},
+  {t:"早发白帝城",a:"李白",d:"唐",s:"小学",x:"朝辞白帝彩云间，\n千里江陵一日还。\n两岸猿声啼不住，\n轻舟已过万重山。"},
+  {t:"望天门山",a:"李白",d:"唐",s:"小学",x:"天门中断楚江开，\n碧水东流至此回。\n两岸青山相对出，\n孤帆一片日边来。"},
+  {t:"黄鹤楼送孟浩然之广陵",a:"李白",d:"唐",s:"小学",x:"故人西辞黄鹤楼，\n烟花三月下扬州。\n孤帆远影碧空尽，\n唯见长江天际流。"},
+  {t:"绝句（迟日江山丽）",a:"杜甫",d:"唐",s:"小学",x:"迟日江山丽，\n春风花草香。\n泥融飞燕子，\n沙暖睡鸳鸯。"},
+  {t:"绝句（两个黄鹂鸣翠柳）",a:"杜甫",d:"唐",s:"小学",x:"两个黄鹂鸣翠柳，\n一行白鹭上青天。\n窗含西岭千秋雪，\n门泊东吴万里船。"},
+  {t:"江畔独步寻花",a:"杜甫",d:"唐",s:"小学",x:"黄四娘家花满蹊，\n千朵万朵压枝低。\n留连戏蝶时时舞，\n自在娇莺恰恰啼。"},
+  {t:"春夜喜雨",a:"杜甫",d:"唐",s:"小学",x:"好雨知时节，当春乃发生。\n随风潜入夜，润物细无声。\n野径云俱黑，江船火独明。\n晓看红湿处，花重锦官城。"},
+  {t:"咏柳",a:"贺知章",d:"唐",s:"小学",x:"碧玉妆成一树高，\n万条垂下绿丝绦。\n不知细叶谁裁出，\n二月春风似剪刀。"},
+  {t:"回乡偶书",a:"贺知章",d:"唐",s:"小学",x:"少小离家老大回，\n乡音无改鬓毛衰。\n儿童相见不相识，\n笑问客从何处来。"},
+  {t:"悯农（其一）",a:"李绅",d:"唐",s:"小学",x:"春种一粒粟，\n秋收万颗子。\n四海无闲田，\n农夫犹饿死。"},
+  {t:"悯农（其二）",a:"李绅",d:"唐",s:"小学",x:"锄禾日当午，\n汗滴禾下土。\n谁知盘中餐，\n粒粒皆辛苦。"},
+  {t:"池上",a:"白居易",d:"唐",s:"小学",x:"小娃撑小艇，\n偷采白莲回。\n不解藏踪迹，\n浮萍一道开。"},
+  {t:"忆江南",a:"白居易",d:"唐",s:"小学",x:"江南好，风景旧曾谙。\n日出江花红胜火，\n春来江水绿如蓝。\n能不忆江南？"},
+  {t:"赋得古原草送别",a:"白居易",d:"唐",s:"小学",x:"离离原上草，一岁一枯荣。\n野火烧不尽，春风吹又生。\n远芳侵古道，晴翠接荒城。\n又送王孙去，萋萋满别情。"},
+  {t:"暮江吟",a:"白居易",d:"唐",s:"小学",x:"一道残阳铺水中，\n半江瑟瑟半江红。\n可怜九月初三夜，\n露似真珠月似弓。"},
+  {t:"大林寺桃花",a:"白居易",d:"唐",s:"小学",x:"人间四月芳菲尽，\n山寺桃花始盛开。\n长恨春归无觅处，\n不知转入此中来。"},
+  {t:"山行",a:"杜牧",d:"唐",s:"小学",x:"远上寒山石径斜，\n白云生处有人家。\n停车坐爱枫林晚，\n霜叶红于二月花。"},
+  {t:"江南春",a:"杜牧",d:"唐",s:"小学",x:"千里莺啼绿映红，\n水村山郭酒旗风。\n南朝四百八十寺，\n多少楼台烟雨中。"},
+  {t:"清明",a:"杜牧",d:"唐",s:"小学",x:"清明时节雨纷纷，\n路上行人欲断魂。\n借问酒家何处有，\n牧童遥指杏花村。"},
+  {t:"小池",a:"杨万里",d:"宋",s:"小学",x:"泉眼无声惜细流，\n树阴照水爱晴柔。\n小荷才露尖尖角，\n早有蜻蜓立上头。"},
+  {t:"晓出净慈寺送林子方",a:"杨万里",d:"宋",s:"小学",x:"毕竟西湖六月中，\n风光不与四时同。\n接天莲叶无穷碧，\n映日荷花别样红。"},
+  {t:"宿新市徐公店",a:"杨万里",d:"宋",s:"小学",x:"篱落疏疏一径深，\n树头新绿未成阴。\n儿童急走追黄蝶，\n飞入菜花无处寻。"},
+  {t:"稚子弄冰",a:"杨万里",d:"宋",s:"小学",x:"稚子金盆脱晓冰，\n彩丝穿取当银铮。\n敲成玉磬穿林响，\n忽作玻璃碎地声。"},
+  {t:"题西林壁",a:"苏轼",d:"宋",s:"小学",x:"横看成岭侧成峰，\n远近高低各不同。\n不识庐山真面目，\n只缘身在此山中。"},
+  {t:"饮湖上初晴后雨",a:"苏轼",d:"宋",s:"小学",x:"水光潋滟晴方好，\n山色空蒙雨亦奇。\n欲把西湖比西子，\n淡妆浓抹总相宜。"},
+  {t:"惠崇春江晚景",a:"苏轼",d:"宋",s:"小学",x:"竹外桃花三两枝，\n春江水暖鸭先知。\n蒌蒿满地芦芽短，\n正是河豚欲上时。"},
+  {t:"赠刘景文",a:"苏轼",d:"宋",s:"小学",x:"荷尽已无擎雨盖，\n菊残犹有傲霜枝。\n一年好景君须记，\n最是橙黄橘绿时。"},
+  {t:"六月二十七日望湖楼醉书",a:"苏轼",d:"宋",s:"小学",x:"黑云翻墨未遮山，\n白雨跳珠乱入船。\n卷地风来忽吹散，\n望湖楼下水如天。"},
+  {t:"元日",a:"王安石",d:"宋",s:"小学",x:"爆竹声中一岁除，\n春风送暖入屠苏。\n千门万户曈曈日，\n总把新桃换旧符。"},
+  {t:"泊船瓜洲",a:"王安石",d:"宋",s:"小学",x:"京口瓜洲一水间，\n钟山只隔数重山。\n春风又绿江南岸，\n明月何时照我还。"},
+  {t:"梅花",a:"王安石",d:"宋",s:"小学",x:"墙角数枝梅，\n凌寒独自开。\n遥知不是雪，\n为有暗香来。"},
+  {t:"书湖阴先生壁",a:"王安石",d:"宋",s:"小学",x:"茅檐长扫净无苔，\n花木成畦手自栽。\n一水护田将绿绕，\n两山排闼送青来。"},
+  {t:"示儿",a:"陆游",d:"宋",s:"小学",x:"死去元知万事空，\n但悲不见九州同。\n王师北定中原日，\n家祭无忘告乃翁。"},
+  {t:"秋夜将晓出篱门迎凉有感",a:"陆游",d:"宋",s:"小学",x:"三万里河东入海，\n五千仞岳上摩天。\n遗民泪尽胡尘里，\n南望王师又一年。"},
+  {t:"游山西村",a:"陆游",d:"宋",s:"小学",x:"莫笑农家腊酒浑，丰年留客足鸡豚。\n山重水复疑无路，柳暗花明又一村。\n箫鼓追随春社近，衣冠简朴古风存。\n从今若许闲乘月，拄杖无时夜叩门。"},
+  {t:"四时田园杂兴（其二十五）",a:"范成大",d:"宋",s:"小学",x:"梅子金黄杏子肥，\n麦花雪白菜花稀。\n日长篱落无人过，\n惟有蜻蜓蛱蝶飞。"},
+  {t:"四时田园杂兴（其三十一）",a:"范成大",d:"宋",s:"小学",x:"昼出耘田夜绩麻，\n村庄儿女各当家。\n童孙未解供耕织，\n也傍桑阴学种瓜。"},
+  {t:"村居",a:"高鼎",d:"清",s:"小学",x:"草长莺飞二月天，\n拂堤杨柳醉春烟。\n儿童散学归来早，\n忙趁东风放纸鸢。"},
+  {t:"所见",a:"袁枚",d:"清",s:"小学",x:"牧童骑黄牛，\n歌声振林樾。\n意欲捕鸣蝉，\n忽然闭口立。"},
+  {t:"游子吟",a:"孟郊",d:"唐",s:"小学",x:"慈母手中线，游子身上衣。\n临行密密缝，意恐迟迟归。\n谁言寸草心，报得三春晖。"},
+  {t:"枫桥夜泊",a:"张继",d:"唐",s:"小学",x:"月落乌啼霜满天，\n江枫渔火对愁眠。\n姑苏城外寒山寺，\n夜半钟声到客船。"},
+  {t:"出塞",a:"王昌龄",d:"唐",s:"小学",x:"秦时明月汉时关，\n万里长征人未还。\n但使龙城飞将在，\n不教胡马度阴山。"},
+  {t:"凉州词",a:"王之涣",d:"唐",s:"小学",x:"黄河远上白云间，\n一片孤城万仞山。\n羌笛何须怨杨柳，\n春风不度玉门关。"},
+  {t:"登鹳雀楼",a:"王之涣",d:"唐",s:"小学",x:"白日依山尽，\n黄河入海流。\n欲穷千里目，\n更上一层楼。"},
+  {t:"送元二使安西",a:"王维",d:"唐",s:"小学",x:"渭城朝雨浥轻尘，\n客舍青青柳色新。\n劝君更尽一杯酒，\n西出阳关无故人。"},
+  {t:"九月九日忆山东兄弟",a:"王维",d:"唐",s:"小学",x:"独在异乡为异客，\n每逢佳节倍思亲。\n遥知兄弟登高处，\n遍插茱萸少一人。"},
+  {t:"鹿柴",a:"王维",d:"唐",s:"小学",x:"空山不见人，\n但闻人语响。\n返景入深林，\n复照青苔上。"},
+  {t:"鸟鸣涧",a:"王维",d:"唐",s:"小学",x:"人闲桂花落，\n夜静春山空。\n月出惊山鸟，\n时鸣春涧中。"},
+  {t:"竹里馆",a:"王维",d:"唐",s:"小学",x:"独坐幽篁里，\n弹琴复长啸。\n深林人不知，\n明月来相照。"},
+  {t:"江上渔者",a:"范仲淹",d:"宋",s:"小学",x:"江上往来人，\n但爱鲈鱼美。\n君看一叶舟，\n出没风波里。"},
+  {t:"滁州西涧",a:"韦应物",d:"唐",s:"小学",x:"独怜幽草涧边生，\n上有黄鹂深树鸣。\n春潮带雨晚来急，\n野渡无人舟自横。"},
+  {t:"三衢道中",a:"曾几",d:"宋",s:"小学",x:"梅子黄时日日晴，\n小溪泛尽却山行。\n绿阴不减来时路，\n添得黄鹂四五声。"},
+  {t:"舟夜书所见",a:"查慎行",d:"清",s:"小学",x:"月黑见渔灯，\n孤光一点萤。\n微微风簇浪，\n散作满河星。"},
+  {t:"渔歌子",a:"张志和",d:"唐",s:"小学",x:"西塞山前白鹭飞，\n桃花流水鳜鱼肥。\n青箬笠，绿蓑衣，\n斜风细雨不须归。"},
+  {t:"游园不值",a:"叶绍翁",d:"宋",s:"小学",x:"应怜屐齿印苍苔，\n小扣柴扉久不开。\n春色满园关不住，\n一枝红杏出墙来。"},
+  {t:"乡村四月",a:"翁卷",d:"宋",s:"小学",x:"绿遍山原白满川，\n子规声里雨如烟。\n乡村四月闲人少，\n才了蚕桑又插田。"},
+  {t:"村晚",a:"雷震",d:"宋",s:"小学",x:"草满池塘水满陂，\n山衔落日浸寒漪。\n牧童归去横牛背，\n短笛无腔信口吹。"},
+  {t:"望洞庭",a:"刘禹锡",d:"唐",s:"小学",x:"湖光秋月两相和，\n潭面无风镜未磨。\n遥望洞庭山水翠，\n白银盘里一青螺。"},
+  {t:"浪淘沙（其一）",a:"刘禹锡",d:"唐",s:"小学",x:"九曲黄河万里沙，\n浪淘风簸自天涯。\n如今直上银河去，\n同到牵牛织女家。"},
+  {t:"塞下曲",a:"卢纶",d:"唐",s:"小学",x:"月黑雁飞高，\n单于夜遁逃。\n欲将轻骑逐，\n大雪满弓刀。"},
+  {t:"竹石",a:"郑燮",d:"清",s:"小学",x:"咬定青山不放松，\n立根原在破岩中。\n千磨万击还坚劲，\n任尔东西南北风。"},
+  {t:"石灰吟",a:"于谦",d:"明",s:"小学",x:"千锤万凿出深山，\n烈火焚烧若等闲。\n粉骨碎身浑不怕，\n要留清白在人间。"},
+  {t:"墨梅",a:"王冕",d:"元",s:"小学",x:"吾家洗砚池头树，\n个个花开淡墨痕。\n不要人夸好颜色，\n只留清气满乾坤。"},
+  {t:"己亥杂诗",a:"龚自珍",d:"清",s:"小学",x:"九州生气恃风雷，\n万马齐喑究可哀。\n我劝天公重抖擞，\n不拘一格降人才。"},
+  {t:"题临安邸",a:"林升",d:"宋",s:"小学",x:"山外青山楼外楼，\n西湖歌舞几时休？\n暖风熏得游人醉，\n直把杭州作汴州。"},
+  {t:"观书有感",a:"朱熹",d:"宋",s:"小学",x:"半亩方塘一鉴开，\n天光云影共徘徊。\n问渠那得清如许？\n为有源头活水来。"},
+  {t:"春日",a:"朱熹",d:"宋",s:"小学",x:"胜日寻芳泗水滨，\n无边光景一时新。\n等闲识得东风面，\n万紫千红总是春。"},
+  {t:"早春呈水部张十八员外",a:"韩愈",d:"唐",s:"小学",x:"天街小雨润如酥，\n草色遥看近却无。\n最是一年春好处，\n绝胜烟柳满皇都。"},
+  {t:"蜂",a:"罗隐",d:"唐",s:"小学",x:"不论平地与山尖，\n无限风光尽被占。\n采得百花成蜜后，\n为谁辛苦为谁甜。"},
+  {t:"清平乐·村居",a:"辛弃疾",d:"宋",s:"小学",x:"茅檐低小，溪上青青草。\n醉里吴音相媚好，白发谁家翁媪？\n大儿锄豆溪东，中儿正织鸡笼。\n最喜小儿亡赖，溪头卧剥莲蓬。"},
+  {t:"西江月·夜行黄沙道中",a:"辛弃疾",d:"宋",s:"小学",x:"明月别枝惊鹊，清风半夜鸣蝉。\n稻花香里说丰年，听取蛙声一片。\n七八个星天外，两三点雨山前。\n旧时茅店社林边，路转溪桥忽见。"},
+  {t:"如梦令",a:"李清照",d:"宋",s:"小学",x:"常记溪亭日暮，沉醉不知归路。\n兴尽晚回舟，误入藕花深处。\n争渡，争渡，惊起一滩鸥鹭。"},
+  {t:"夏日绝句",a:"李清照",d:"宋",s:"小学",x:"生当作人杰，\n死亦为鬼雄。\n至今思项羽，\n不肯过江东。"},
+  {t:"长相思",a:"纳兰性德",d:"清",s:"小学",x:"山一程，水一程，\n身向榆关那畔行，夜深千帐灯。\n风一更，雪一更，\n聒碎乡心梦不成，故园无此声。"},
+  {t:"天净沙·秋",a:"白朴",d:"元",s:"小学",x:"孤村落日残霞，\n轻烟老树寒鸦，\n一点飞鸿影下。\n青山绿水，\n白草红叶黄花。"},
+  {t:"天净沙·秋思",a:"马致远",d:"元",s:"小学",x:"枯藤老树昏鸦，\n小桥流水人家，\n古道西风瘦马。\n夕阳西下，\n断肠人在天涯。"},
+  {t:"浣溪沙（游蕲水清泉寺）",a:"苏轼",d:"宋",s:"小学",x:"山下兰芽短浸溪，松间沙路净无泥。\n萧萧暮雨子规啼。\n谁道人生无再少？门前流水尚能西！\n休将白发唱黄鸡。"},
+
+  /* ---------- 初中 ---------- */
+  {t:"观沧海",a:"曹操",d:"汉",s:"初中",x:"东临碣石，以观沧海。\n水何澹澹，山岛竦峙。\n树木丛生，百草丰茂。\n秋风萧瑟，洪波涌起。\n日月之行，若出其中；\n星汉灿烂，若出其里。\n幸甚至哉，歌以咏志。"},
+  {t:"闻王昌龄左迁龙标遥有此寄",a:"李白",d:"唐",s:"初中",x:"杨花落尽子规啼，\n闻道龙标过五溪。\n我寄愁心与明月，\n随君直到夜郎西。"},
+  {t:"次北固山下",a:"王湾",d:"唐",s:"初中",x:"客路青山外，行舟绿水前。\n潮平两岸阔，风正一帆悬。\n海日生残夜，江春入旧年。\n乡书何处达？归雁洛阳边。"},
+  {t:"峨眉山月歌",a:"李白",d:"唐",s:"初中",x:"峨眉山月半轮秋，\n影入平羌江水流。\n夜发清溪向三峡，\n思君不见下渝州。"},
+  {t:"江南逢李龟年",a:"杜甫",d:"唐",s:"初中",x:"岐王宅里寻常见，\n崔九堂前几度闻。\n正是江南好风景，\n落花时节又逢君。"},
+  {t:"行军九日思长安故园",a:"岑参",d:"唐",s:"初中",x:"强欲登高去，\n无人送酒来。\n遥怜故园菊，\n应傍战场开。"},
+  {t:"夜上受降城闻笛",a:"李益",d:"唐",s:"初中",x:"回乐烽前沙似雪，\n受降城外月如霜。\n不知何处吹芦管，\n一夜征人尽望乡。"},
+  {t:"秋词（其一）",a:"刘禹锡",d:"唐",s:"初中",x:"自古逢秋悲寂寥，\n我言秋日胜春朝。\n晴空一鹤排云上，\n便引诗情到碧霄。"},
+  {t:"夜雨寄北",a:"李商隐",d:"唐",s:"初中",x:"君问归期未有期，\n巴山夜雨涨秋池。\n何当共剪西窗烛，\n却话巴山夜雨时。"},
+  {t:"十一月四日风雨大作（其二）",a:"陆游",d:"宋",s:"初中",x:"僵卧孤村不自哀，\n尚思为国戍轮台。\n夜阑卧听风吹雨，\n铁马冰河入梦来。"},
+  {t:"潼关",a:"谭嗣同",d:"清",s:"初中",x:"终古高云簇此城，\n秋风吹散马蹄声。\n河流大野犹嫌束，\n山入潼关不解平。"},
+  {t:"春夜洛城闻笛",a:"李白",d:"唐",s:"初中",x:"谁家玉笛暗飞声，\n散入春风满洛城。\n此夜曲中闻折柳，\n何人不起故园情。"},
+  {t:"逢入京使",a:"岑参",d:"唐",s:"初中",x:"故园东望路漫漫，\n双袖龙钟泪不干。\n马上相逢无纸笔，\n凭君传语报平安。"},
+  {t:"晚春",a:"韩愈",d:"唐",s:"初中",x:"草树知春不久归，\n百般红紫斗芳菲。\n杨花榆荚无才思，\n惟解漫天作雪飞。"},
+  {t:"登幽州台歌",a:"陈子昂",d:"唐",s:"初中",x:"前不见古人，\n后不见来者。\n念天地之悠悠，\n独怆然而涕下！"},
+  {t:"望岳",a:"杜甫",d:"唐",s:"初中",x:"岱宗夫如何？齐鲁青未了。\n造化钟神秀，阴阳割昏晓。\n荡胸生曾云，决眦入归鸟。\n会当凌绝顶，一览众山小。"},
+  {t:"登飞来峰",a:"王安石",d:"宋",s:"初中",x:"飞来山上千寻塔，\n闻说鸡鸣见日升。\n不畏浮云遮望眼，\n自缘身在最高层。"},
+  {t:"泊秦淮",a:"杜牧",d:"唐",s:"初中",x:"烟笼寒水月笼沙，\n夜泊秦淮近酒家。\n商女不知亡国恨，\n隔江犹唱后庭花。"},
+  {t:"贾生",a:"李商隐",d:"唐",s:"初中",x:"宣室求贤访逐臣，\n贾生才调更无伦。\n可怜夜半虚前席，\n不问苍生问鬼神。"},
+  {t:"过松源晨炊漆公店",a:"杨万里",d:"宋",s:"初中",x:"莫言下岭便无难，\n赚得行人错喜欢。\n正入万山圈子里，\n一山放过一山拦。"},
+  {t:"约客",a:"赵师秀",d:"宋",s:"初中",x:"黄梅时节家家雨，\n青草池塘处处蛙。\n有约不来过夜半，\n闲敲棋子落灯花。"},
+  {t:"望洞庭湖赠张丞相",a:"孟浩然",d:"唐",s:"初中",x:"八月湖水平，涵虚混太清。\n气蒸云梦泽，波撼岳阳城。\n欲济无舟楫，端居耻圣明。\n坐观垂钓者，徒有羡鱼情。"},
+  {t:"黄鹤楼",a:"崔颢",d:"唐",s:"初中",x:"昔人已乘黄鹤去，此地空余黄鹤楼。\n黄鹤一去不复返，白云千载空悠悠。\n晴川历历汉阳树，芳草萋萋鹦鹉洲。\n日暮乡关何处是？烟波江上使人愁。"},
+  {t:"使至塞上",a:"王维",d:"唐",s:"初中",x:"单车欲问边，属国过居延。\n征蓬出汉塞，归雁入胡天。\n大漠孤烟直，长河落日圆。\n萧关逢候骑，都护在燕然。"},
+  {t:"渡荆门送别",a:"李白",d:"唐",s:"初中",x:"渡远荆门外，来从楚国游。\n山随平野尽，江入大荒流。\n月下飞天镜，云生结海楼。\n仍怜故乡水，万里送行舟。"},
+  {t:"钱塘湖春行",a:"白居易",d:"唐",s:"初中",x:"孤山寺北贾亭西，水面初平云脚低。\n几处早莺争暖树，谁家新燕啄春泥。\n乱花渐欲迷人眼，浅草才能没马蹄。\n最爱湖东行不足，绿杨阴里白沙堤。"},
+  {t:"饮酒（其五）",a:"陶渊明",d:"晋",s:"初中",x:"结庐在人境，而无车马喧。\n问君何能尔？心远地自偏。\n采菊东篱下，悠然见南山。\n山气日夕佳，飞鸟相与还。\n此中有真意，欲辨已忘言。"},
+  {t:"春望",a:"杜甫",d:"唐",s:"初中",x:"国破山河在，城春草木深。\n感时花溅泪，恨别鸟惊心。\n烽火连三月，家书抵万金。\n白头搔更短，浑欲不胜簪。"},
+  {t:"雁门太守行",a:"李贺",d:"唐",s:"初中",x:"黑云压城城欲摧，甲光向日金鳞开。\n角声满天秋色里，塞上燕脂凝夜紫。\n半卷红旗临易水，霜重鼓寒声不起。\n报君黄金台上意，提携玉龙为君死。"},
+  {t:"赤壁",a:"杜牧",d:"唐",s:"初中",x:"折戟沉沙铁未销，\n自将磨洗认前朝。\n东风不与周郎便，\n铜雀春深锁二乔。"},
+  {t:"渔家傲（天接云涛连晓雾）",a:"李清照",d:"宋",s:"初中",x:"天接云涛连晓雾，星河欲转千帆舞。\n仿佛梦魂归帝所。闻天语，殷勤问我归何处。\n我报路长嗟日暮，学诗漫有惊人句。\n九万里风鹏正举。风休住，蓬舟吹取三山去！"},
+  {t:"浣溪沙（一曲新词酒一杯）",a:"晏殊",d:"宋",s:"初中",x:"一曲新词酒一杯，去年天气旧亭台。\n夕阳西下几时回？\n无可奈何花落去，似曾相识燕归来。\n小园香径独徘徊。"},
+  {t:"采桑子（轻舟短棹西湖好）",a:"欧阳修",d:"宋",s:"初中",x:"轻舟短棹西湖好，绿水逶迤。\n芳草长堤，隐隐笙歌处处随。\n无风水面琉璃滑，不觉船移。\n微动涟漪，惊起沙禽掠岸飞。"},
+  {t:"水调歌头（明月几时有）",a:"苏轼",d:"宋",s:"初中",x:"明月几时有？把酒问青天。\n不知天上宫阙，今夕是何年。\n我欲乘风归去，又恐琼楼玉宇，高处不胜寒。\n起舞弄清影，何似在人间。\n转朱阁，低绮户，照无眠。\n不应有恨，何事长向别时圆？\n人有悲欢离合，月有阴晴圆缺，此事古难全。\n但愿人长久，千里共婵娟。"},
+  {t:"月夜忆舍弟",a:"杜甫",d:"唐",s:"初中",x:"戍鼓断人行，边秋一雁声。\n露从今夜白，月是故乡明。\n有弟皆分散，无家问死生。\n寄书长不达，况乃未休兵。"},
+  {t:"左迁至蓝关示侄孙湘",a:"韩愈",d:"唐",s:"初中",x:"一封朝奏九重天，夕贬潮州路八千。\n欲为圣明除弊事，肯将衰朽惜残年！\n云横秦岭家何在？雪拥蓝关马不前。\n知汝远来应有意，好收吾骨瘴江边。"},
+  {t:"商山早行",a:"温庭筠",d:"唐",s:"初中",x:"晨起动征铎，客行悲故乡。\n鸡声茅店月，人迹板桥霜。\n槲叶落山路，枳花明驿墙。\n因思杜陵梦，凫雁满回塘。"},
+  {t:"咸阳城东楼",a:"许浑",d:"唐",s:"初中",x:"一上高城万里愁，蒹葭杨柳似汀洲。\n溪云初起日沉阁，山雨欲来风满楼。\n鸟下绿芜秦苑夕，蝉鸣黄叶汉宫秋。\n行人莫问当年事，故国东来渭水流。"},
+  {t:"行香子（树绕村庄）",a:"秦观",d:"宋",s:"初中",x:"树绕村庄，水满陂塘。\n倚东风，豪兴徜徉。\n小园几许，收尽春光。\n有桃花红，李花白，菜花黄。\n远远围墙，隐隐茅堂。\n飏青旗，流水桥旁。\n偶然乘兴，步过东冈。\n正莺儿啼，燕儿舞，蝶儿忙。"},
+  {t:"丑奴儿·书博山道中壁",a:"辛弃疾",d:"宋",s:"初中",x:"少年不识愁滋味，爱上层楼。\n爱上层楼，为赋新词强说愁。\n而今识尽愁滋味，欲说还休。\n欲说还休，却道天凉好个秋。"},
+  {t:"破阵子·为陈同甫赋壮词以寄之",a:"辛弃疾",d:"宋",s:"初中",x:"醉里挑灯看剑，梦回吹角连营。\n八百里分麾下炙，五十弦翻塞外声。\n沙场秋点兵。\n马作的卢飞快，弓如霹雳弦惊。\n了却君王天下事，赢得生前身后名。\n可怜白发生！"},
+  {t:"临江仙·夜登小阁忆洛中旧游",a:"陈与义",d:"宋",s:"初中",x:"忆昔午桥桥上饮，坐中多是豪英。\n长沟流月去无声。\n杏花疏影里，吹笛到天明。\n二十余年如一梦，此身虽在堪惊。\n闲登小阁看新晴。\n古今多少事，渔唱起三更。"},
+  {t:"浣溪沙（身向云山那畔行）",a:"纳兰性德",d:"清",s:"初中",x:"身向云山那畔行，\n北风吹断马嘶声，深秋远塞若为情。\n一抹晚烟荒戍垒，\n半竿斜日旧关城。古今幽恨几时平。"},
+  {t:"南乡子·登京口北固亭有怀",a:"辛弃疾",d:"宋",s:"初中",x:"何处望神州？满眼风光北固楼。\n千古兴亡多少事？悠悠。\n不尽长江滚滚流。\n年少万兜鍪，坐断东南战未休。\n天下英雄谁敌手？曹刘。\n生子当如孙仲谋。"},
+  {t:"过零丁洋",a:"文天祥",d:"宋",s:"初中",x:"辛苦遭逢起一经，干戈寥落四周星。\n山河破碎风飘絮，身世浮沉雨打萍。\n惶恐滩头说惶恐，零丁洋里叹零丁。\n人生自古谁无死？留取丹心照汗青。"},
+  {t:"山坡羊·潼关怀古",a:"张养浩",d:"元",s:"初中",x:"峰峦如聚，波涛如怒，\n山河表里潼关路。\n望西都，意踌躇。\n伤心秦汉经行处，\n宫阙万间都做了土。\n兴，百姓苦；亡，百姓苦。"},
+  {t:"别云间",a:"夏完淳",d:"明",s:"初中",x:"三年羁旅客，今日又南冠。\n无限山河泪，谁言天地宽。\n已知泉路近，欲别故乡难。\n毅魄归来日，灵旗空际看。"},
+  {t:"朝天子·咏喇叭",a:"王磐",d:"明",s:"初中",x:"喇叭，唢呐，曲儿小腔儿大。\n官船来往乱如麻，全仗你抬声价。\n军听了军愁，民听了民怕，\n哪里去辨甚么真共假？\n眼见的吹翻了这家，吹伤了那家，\n只吹的水尽鹅飞罢！"},
+
+  /* ---------- 古文 ---------- */
+  {t:"陋室铭",a:"刘禹锡",d:"唐",s:"古文",x:"山不在高，有仙则名。水不在深，有龙则灵。斯是陋室，惟吾德馨。苔痕上阶绿，草色入帘青。谈笑有鸿儒，往来无白丁。可以调素琴，阅金经。无丝竹之乱耳，无案牍之劳形。南阳诸葛庐，西蜀子云亭。孔子云：何陋之有？"},
+  {t:"爱莲说",a:"周敦颐",d:"宋",s:"古文",x:"水陆草木之花，可爱者甚蕃。晋陶渊明独爱菊。自李唐来，世人甚爱牡丹。予独爱莲之出淤泥而不染，濯清涟而不妖，中通外直，不蔓不枝，香远益清，亭亭净植，可远观而不可亵玩焉。\n予谓菊，花之隐逸者也；牡丹，花之富贵者也；莲，花之君子者也。噫！菊之爱，陶后鲜有闻。莲之爱，同予者何人？牡丹之爱，宜乎众矣。"},
+  {t:"三峡",a:"郦道元",d:"北魏",s:"古文",x:"自三峡七百里中，两岸连山，略无阙处。重岩叠嶂，隐天蔽日。自非亭午夜分，不见曦月。\n至于夏水襄陵，沿溯阻绝。或王命急宣，有时朝发白帝，暮到江陵，其间千二百里，虽乘奔御风，不以疾也。\n春冬之时，则素湍绿潭，回清倒影。绝巘多生怪柏，悬泉瀑布，飞漱其间，清荣峻茂，良多趣味。\n每至晴初霜旦，林寒涧肃，常有高猿长啸，属引凄异，空谷传响，哀转久绝。故渔者歌曰：巴东三峡巫峡长，猿鸣三声泪沾裳。"},
+  {t:"答谢中书书",a:"陶弘景",d:"南朝",s:"古文",x:"山川之美，古来共谈。高峰入云，清流见底。两岸石壁，五色交辉。青林翠竹，四时俱备。晓雾将歇，猿鸟乱鸣；夕日欲颓，沉鳞竞跃。实是欲界之仙都。自康乐以来，未复有能与其奇者。"},
+  {t:"记承天寺夜游",a:"苏轼",d:"宋",s:"古文",x:"元丰六年十月十二日夜，解衣欲睡，月色入户，欣然起行。念无与为乐者，遂至承天寺寻张怀民。怀民亦未寝，相与步于中庭。庭下如积水空明，水中藻、荇交横，盖竹柏影也。何夜无月？何处无竹柏？但少闲人如吾两人者耳。"},
+  {t:"小石潭记",a:"柳宗元",d:"唐",s:"古文",x:"从小丘西行百二十步，隔篁竹，闻水声，如鸣珮环，心乐之。伐竹取道，下见小潭，水尤清冽。全石以为底，近岸，卷石底以出，为坻，为屿，为嵁，为岩。青树翠蔓，蒙络摇缀，参差披拂。\n潭中鱼可百许头，皆若空游无所依，日光下澈，影布石上。佁然不动，俶尔远逝，往来翕忽。似与游者相乐。\n潭西南而望，斗折蛇行，明灭可见。其岸势犬牙差互，不可知其源。\n坐潭上，四面竹树环合，寂寥无人，凄神寒骨，悄怆幽邃。以其境过清，不可久居，乃记之而去。\n同游者：吴武陵，龚古，余弟宗玄。隶而从者，崔氏二小生：曰恕己，曰奉壹。"},
+  {t:"桃花源记",a:"陶渊明",d:"晋",s:"古文",x:"晋太元中，武陵人捕鱼为业。缘溪行，忘路之远近。忽逢桃花林，夹岸数百步，中无杂树，芳草鲜美，落英缤纷。渔人甚异之，复前行，欲穷其林。\n林尽水源，便得一山，山有小口，仿佛若有光。便舍船，从口入。初极狭，才通人。复行数十步，豁然开朗。土地平旷，屋舍俨然，有良田、美池、桑竹之属。阡陌交通，鸡犬相闻。其中往来种作，男女衣着，悉如外人。黄发垂髫，并怡然自乐。\n见渔人，乃大惊，问所从来。具答之。便要还家，设酒杀鸡作食。村中闻有此人，咸来问讯。自云先世避秦时乱，率妻子邑人来此绝境，不复出焉，遂与外人间隔。问今是何世，乃不知有汉，无论魏晋。此人一一为具言所闻，皆叹惋。余人各复延至其家，皆出酒食。停数日，辞去。此中人语云：不足为外人道也。\n既出，得其船，便扶向路，处处志之。及郡下，诣太守，说如此。太守即遣人随其往，寻向所志，遂迷，不复得路。\n南阳刘子骥，高尚士也，闻之，欣然规往。未果，寻病终。后遂无问津者。"},
+  {t:"岳阳楼记",a:"范仲淹",d:"宋",s:"古文",x:"庆历四年春，滕子京谪守巴陵郡。越明年，政通人和，百废具兴，乃重修岳阳楼，增其旧制，刻唐贤今人诗赋于其上，属予作文以记之。\n予观夫巴陵胜状，在洞庭一湖。衔远山，吞长江，浩浩汤汤，横无际涯，朝晖夕阴，气象万千，此则岳阳楼之大观也，前人之述备矣。然则北通巫峡，南极潇湘，迁客骚人，多会于此，览物之情，得无异乎？\n若夫淫雨霏霏，连月不开，阴风怒号，浊浪排空，日星隐曜，山岳潜形，商旅不行，樯倾楫摧，薄暮冥冥，虎啸猿啼。登斯楼也，则有去国怀乡，忧谗畏讥，满目萧然，感极而悲者矣。\n至若春和景明，波澜不惊，上下天光，一碧万顷，沙鸥翔集，锦鳞游泳，岸芷汀兰，郁郁青青。而或长烟一空，皓月千里，浮光跃金，静影沉璧，渔歌互答，此乐何极！登斯楼也，则有心旷神怡，宠辱偕忘，把酒临风，其喜洋洋者矣。\n嗟夫！予尝求古仁人之心，或异二者之为，何哉？不以物喜，不以己悲，居庙堂之高则忧其民，处江湖之远则忧其君。是进亦忧，退亦忧。然则何时而乐耶？其必曰：先天下之忧而忧，后天下之乐而乐乎！噫！微斯人，吾谁与归？时六年九月十五日。"},
+  {t:"醉翁亭记",a:"欧阳修",d:"宋",s:"古文",x:"环滁皆山也。其西南诸峰，林壑尤美，望之蔚然而深秀者，琅琊也。山行六七里，渐闻水声潺潺，而泻出于两峰之间者，酿泉也。峰回路转，有亭翼然临于泉上者，醉翁亭也。作亭者谁？山之僧智仙也。名之者谁？太守自谓也。太守与客来饮于此，饮少辄醉，而年又最高，故自号曰醉翁也。醉翁之意不在酒，在乎山水之间也。山水之乐，得之心而寓之酒也。\n若夫日出而林霏开，云归而岩穴暝，晦明变化者，山间之朝暮也。野芳发而幽香，佳木秀而繁阴，风霜高洁，水落而石出者，山间之四时也。朝而往，暮而归，四时之景不同，而乐亦无穷也。\n至于负者歌于途，行者休于树，前者呼，后者应，伛偻提携，往来而不绝者，滁人游也。临溪而渔，溪深而鱼肥，酿泉为酒，泉香而酒洌，山肴野蔌，杂然而前陈者，太守宴也。宴酣之乐，非丝非竹，射者中，弈者胜，觥筹交错，起坐而喧哗者，众宾欢也。苍颜白发，颓然乎其间者，太守醉也。\n已而夕阳在山，人影散乱，太守归而宾客从也。树林阴翳，鸣声上下，游人去而禽鸟乐也。然而禽鸟知山林之乐，而不知人之乐；人知从太守游而乐，而不知太守之乐其乐也。醉能同其乐，醒能述以文者，太守也。太守谓谁？庐陵欧阳修也。"},
+  {t:"出师表",a:"诸葛亮",d:"三国",s:"古文",x:"先帝创业未半而中道崩殂，今天下三分，益州疲弊，此诚危急存亡之秋也。然侍卫之臣不懈于内，忠志之士忘身于外者，盖追先帝之殊遇，欲报之于陛下也。诚宜开张圣听，以光先帝遗德，恢弘志士之气，不宜妄自菲薄，引喻失义，以塞忠谏之路也。\n宫中府中，俱为一体，陟罚臧否，不宜异同。若有作奸犯科及为忠善者，宜付有司论其刑赏，以昭陛下平明之理，不宜偏私，使内外异法也。\n侍中、侍郎郭攸之、费祎、董允等，此皆良实，志虑忠纯，是以先帝简拔以遗陛下。愚以为宫中之事，事无大小，悉以咨之，然后施行，必能裨补阙漏，有所广益。\n将军向宠，性行淑均，晓畅军事，试用于昔日，先帝称之曰能，是以众议举宠为督。愚以为营中之事，悉以咨之，必能使行阵和睦，优劣得所。\n亲贤臣，远小人，此先汉所以兴隆也；亲小人，远贤臣，此后汉所以倾颓也。先帝在时，每与臣论此事，未尝不叹息痛恨于桓、灵也。侍中、尚书、长史、参军，此悉贞良死节之臣，愿陛下亲之信之，则汉室之隆，可计日而待也。\n臣本布衣，躬耕于南阳，苟全性命于乱世，不求闻达于诸侯。先帝不以臣卑鄙，猥自枉屈，三顾臣于草庐之中，咨臣以当世之事，由是感激，遂许先帝以驱驰。后值倾覆，受任于败军之际，奉命于危难之间，尔来二十有一年矣。\n先帝知臣谨慎，故临崩寄臣以大事也。受命以来，夙夜忧叹，恐托付不效，以伤先帝之明，故五月渡泸，深入不毛。今南方已定，兵甲已足，当奖率三军，北定中原，庶竭驽钝，攘除奸凶，兴复汉室，还于旧都。此臣所以报先帝而忠陛下之职分也。至于斟酌损益，进尽忠言，则攸之、祎、允之任也。\n愿陛下托臣以讨贼兴复之效，不效，则治臣之罪，以告先帝之灵。若无兴德之言，则责攸之、祎、允等之慢，以彰其咎；陛下亦宜自谋，以咨诹善道，察纳雅言，深追先帝遗诏。臣不胜受恩感激。今当远离，临表涕零，不知所言。"}
+];
+/* ================= 字帖生成引擎 ================= */
+(function(){
+  'use strict';
+
+  var A4W = 210, A4H = 297;                       // mm
+  var MARGIN = { top: 19, right: 17, bottom: 17, left: 17 };
+  var MM = 25.4;
+
+  var SANS = '"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif';
+
+  /* 五套内置硬笔字库 */
+  var FONTS = {
+    tyz: { label: '田英章楷书', family: 'TYZ', stack: '"TYZ","KaiTi","STKaiti",serif' },
+    jxp: { label: '荆霄鹏楷书', family: 'JXP', stack: '"JXP","KaiTi","STKaiti",serif' },
+    pzh: { label: '庞中华行书', family: 'PZH', stack: '"PZH","KaiTi","STKaiti",serif' },
+    smy: { label: '司马彦简行', family: 'SMY', stack: '"SMY","KaiTi","STKaiti",serif' },
+    lmi: { label: '乐米秋叙手书', family: 'LMI', stack: '"LMI","KaiTi","STKaiti",serif' }
+  };
+
+  var INKS = {
+    black: { label: '黑',   color: '#1f1f1f', py: '#1f1f1f' },
+    gray:  { label: '灰',   color: '#a9a9a9', py: '#8d8d8d' },
+    red:   { label: '红',   color: '#cf3b3b', py: '#cf3b3b' },
+    light: { label: '淡红', color: '#e8b4b4', py: '#d99c9c' }
+  };
+
+  /* 格线配色（米字格） */
+  var GRID_COLORS = [
+    { k: 'cyan',  label: '淡青',   c: '#8ec6c6' },
+    { k: 'black', label: '墨黑',   c: '#3a3a3a' },
+    { k: 'green', label: '田字本绿', c: '#79b473' },
+    { k: 'blue',  label: '田字本蓝', c: '#7eaad6' },
+    { k: 'gray',  label: '浅灰',   c: '#c9c9c9' }
+  ];
+
+  var state = {
+    text: '床前明月光，疑是地上霜。\n举头望明月，低头思故乡。',
+    title: '静夜思',
+    subtitle: '李白 · 田英章楷书 · 拼音米字格',
+    subtitleAuto: true,
+    author: '李白',
+    font: 'tyz',
+    ink: 'black',
+    pinyin: true,
+    gridColor: '#8ec6c6',
+    gridLabel: '淡青',
+    cols: 10,
+    rows: 'auto',
+    mode: 'demo',
+    showTitle: true,
+    dpi: 300
+  };
+
+  var lastPages = [];
+  var busy = false;
+  var $ = function(id){ return document.getElementById(id); };
+
+  function toast(msg){
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(t._tm);
+    t._tm = setTimeout(function(){ t.classList.remove('on'); }, 2200);
+  }
+
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  function isCJK(ch){ return /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/.test(ch); }
+  function isKeep(ch){ return isCJK(ch) || /[A-Za-z0-9]/.test(ch); }
+
+  function splitLines(raw){
+    var lines = String(raw).replace(/\r/g, '').split('\n');
+    var out = [];
+    for (var i = 0; i < lines.length; i++){
+      var arr = Array.from(lines[i]).filter(isKeep);
+      if (arr.length) out.push(arr);
+    }
+    return out;
+  }
+
+  function buildPinyin(lines){
+    var all = [];
+    for (var i = 0; i < lines.length; i++) all = all.concat(lines[i]);
+    var joined = all.join('');
+    var pyMap = [];
+    try {
+      var py = window.pinyinPro.pinyin(joined, { type: 'array', toneType: 'symbol' });
+      var k = 0;
+      for (var j = 0; j < all.length; j++){
+        if (isCJK(all[j])) pyMap.push(py[k++] || '');
+        else pyMap.push('');
+      }
+    } catch(e){
+      for (var m = 0; m < all.length; m++) pyMap.push('');
+    }
+    var res = [], idx = 0;
+    for (var r = 0; r < lines.length; r++){
+      var rowPy = [];
+      for (var c = 0; c < lines[r].length; c++) rowPy.push(pyMap[idx++] || '');
+      res.push(rowPy);
+    }
+    return res;
+  }
+
+  function layout(){
+    var contentW = A4W - MARGIN.left - MARGIN.right;
+    var cellW = contentW / state.cols;
+    var rowH = cellW * 1.375;
+    var titleSize = 10.5, subSize = 3.4;
+    var gridTop = MARGIN.top;
+    if (state.showTitle){
+      gridTop += titleSize * 1.25 + (state.subtitle ? 7.5 : 5);
+    }
+    var avail = A4H - MARGIN.bottom - gridTop;
+    var rowsPer;
+    if (state.rows === 'auto'){
+      rowsPer = Math.max(1, Math.round(avail / rowH));
+      if (rowH * rowsPer > avail) rowH = avail / rowsPer;
+    } else {
+      rowsPer = state.rows;
+      if (rowH * rowsPer > avail) rowH = avail / rowsPer;
+    }
+    return { contentW: contentW, cellW: cellW, rowH: rowH, rowsPer: rowsPer,
+             gridTop: gridTop, titleSize: titleSize, subSize: subSize };
+  }
+
+  function buildRows(){
+    var lines = splitLines(state.text);
+    var pys = buildPinyin(lines);
+    var dataRows = [];
+    for (var i = 0; i < lines.length; i++){
+      for (var s = 0; s < lines[i].length; s += state.cols){
+        var row = [];
+        for (var c = 0; c < state.cols; c++){
+          var k = s + c;
+          if (k < lines[i].length) row.push({ ch: lines[i][k], py: pys[i][k] });
+          else row.push(null);
+        }
+        dataRows.push(row);
+      }
+    }
+    var rows = [];
+    if (state.mode === 'demo'){
+      rows = dataRows;
+    } else if (state.mode === 'trace'){
+      for (var a = 0; a < dataRows.length; a++){
+        rows.push(dataRows[a]);
+        rows.push(dataRows[a].map(function(){ return null; }));
+      }
+    } else {
+      for (var b = 0; b < dataRows.length; b++){
+        rows.push(dataRows[b].map(function(v, i2){ return i2 === 0 ? v : null; }));
+      }
+    }
+    return rows;
+  }
+
+  /* 字体标定：让不同字库的字看起来一样大 */
+  var _calCache = {};
+  function fontScale(stack){
+    if (_calCache[stack]) return _calCache[stack];
+    var ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = '200px ' + stack;
+    var probe = '国永康华明', sum = 0, n = 0;
+    for (var i = 0; i < probe.length; i++){
+      var m = ctx.measureText(probe[i]);
+      var h = ((m.actualBoundingBoxAscent || 0) + (m.actualBoundingBoxDescent || 0)) / 200;
+      if (h > 0.3){ sum += h; n++; }
+    }
+    var ratio = n ? sum / n : 0.88;
+    var f = 0.675 / ratio;
+    if (f < 0.55) f = 0.55;
+    if (f > 1.05) f = 1.05;
+    _calCache[stack] = f;
+    return f;
+  }
+
+  function drawPage(rowGroup, L, K){
+    var cv = document.createElement('canvas');
+    cv.width = Math.round(A4W * K);
+    cv.height = Math.round(A4H * K);
+    var ctx = cv.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+
+    var ink = INKS[state.ink];
+    var fontStack = FONTS[state.font].stack;
+
+    /* 标题 */
+    if (state.showTitle){
+      var t = (state.title || '').trim();
+      if (t){
+        var ts = L.titleSize * K;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        var disp = Array.from(t).join(' ');
+        var maxW = (A4W - MARGIN.left - MARGIN.right) * K;
+        ctx.font = ts + 'px ' + fontStack;
+        var tw = ctx.measureText(disp).width;
+        if (tw > maxW){ ts = ts * maxW / tw; ctx.font = ts + 'px ' + fontStack; }
+        ctx.fillStyle = '#1a1a1a';
+        ctx.fillText(disp, A4W / 2 * K, (MARGIN.top + L.titleSize * 0.9) * K);
+      }
+      if (state.subtitle){
+        var ss = L.subSize * K;
+        ctx.font = ss + 'px ' + SANS;
+        ctx.fillStyle = '#5c6672';
+        ctx.textAlign = 'center';
+        ctx.fillText(state.subtitle, A4W / 2 * K,
+          (MARGIN.top + L.titleSize * 0.9 + 6.2) * K);
+      }
+    }
+
+    var gc = state.gridColor;
+    var gridTopPx = L.gridTop * K;
+
+    for (var r = 0; r < L.rowsPer; r++){
+      var row = rowGroup[r] || null;
+      for (var c = 0; c < state.cols; c++){
+        var item = row ? row[c] : null;
+        var cx = (MARGIN.left + c * L.cellW) * K;
+        var cy = gridTopPx + r * L.rowH * K;
+        var cw = L.cellW * K;
+        var chh = L.rowH * K;
+
+        var s = Math.min(cw * 0.93, chh * 0.72);
+        var sx = cx + (cw - s) / 2;
+        var sy = cy + chh - s - (chh - s) * 0.08;
+        var areaH = sy - cy;
+
+        /* 拼音 */
+        if (state.pinyin && item && item.py){
+          var pf = Math.min(areaH * 0.5, s * 0.225);
+          if (pf < 4) pf = 4;
+          ctx.font = pf + 'px ' + SANS;
+          var pw = ctx.measureText(item.py).width;
+          var pwMax = cw * 0.98;
+          if (pw > pwMax){
+            pf = pf * pwMax / pw;
+            ctx.font = pf + 'px ' + SANS;
+          }
+          ctx.fillStyle = ink.py;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'alphabetic';
+          ctx.fillText(item.py, cx + cw / 2, sy - areaH * 0.33);
+        }
+
+        /* 米字格 */
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = gc;
+        ctx.lineWidth = Math.max(1, 0.22 * K);
+        ctx.strokeRect(sx, sy, s, s);
+
+        ctx.globalAlpha = 0.82;
+        ctx.lineWidth = Math.max(1, 0.16 * K);
+        ctx.setLineDash([s * 0.085, s * 0.075]);
+        ctx.beginPath();
+        ctx.moveTo(sx + s / 2, sy); ctx.lineTo(sx + s / 2, sy + s);
+        ctx.moveTo(sx, sy + s / 2); ctx.lineTo(sx + s, sy + s / 2);
+        ctx.moveTo(sx, sy); ctx.lineTo(sx + s, sy + s);
+        ctx.moveTo(sx + s, sy); ctx.lineTo(sx, sy + s);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+
+        /* 范字：按墨迹外框精确居中 */
+        if (item && item.ch){
+          var fs = s * fontScale(fontStack);
+          ctx.font = fs + 'px ' + fontStack;
+          var w = ctx.measureText(item.ch).width;
+          if (w > s * 0.88){
+            fs = fs * s * 0.88 / w;
+            ctx.font = fs + 'px ' + fontStack;
+          }
+          var mt = ctx.measureText(item.ch);
+          var asc = mt.actualBoundingBoxAscent || 0;
+          var desc = mt.actualBoundingBoxDescent || 0;
+          var left = mt.actualBoundingBoxLeft || 0;
+          var right = mt.actualBoundingBoxRight || 0;
+          var dy = (asc - desc) / 2;
+          var dx = (right - left) / 2;
+          if (Math.abs(dy) > s * 0.5) dy = 0;
+          if (Math.abs(dx) > s * 0.5) dx = 0;
+          ctx.fillStyle = ink.color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'alphabetic';
+          ctx.fillText(item.ch, sx + s / 2 - dx, sy + s / 2 + dy);
+        }
+      }
+    }
+    return cv;
+  }
+
+  /* ---------- 字库预载 ---------- */
+  function faceLoaded(fam){
+    var ok = false;
+    document.fonts.forEach(function(f){
+      if (f.family.replace(/["']/g, '') === fam && f.status === 'loaded') ok = true;
+    });
+    return ok;
+  }
+
+  async function ensureFonts(text){
+    var fams = [FONTS[state.font].family];
+    for (var attempt = 0; attempt < 8; attempt++){
+      var ok = true;
+      for (var i = 0; i < fams.length; i++){
+        try { await Promise.race([document.fonts.load('100px "' + fams[i] + '"', text), sleep(2500)]); } catch(e){}
+        if (!faceLoaded(fams[i])) ok = false;
+      }
+      if (ok) break;
+      await sleep(200);
+    }
+  }
+
+  /* ---------- 生成 ---------- */
+  async function generate(silent){
+    if (busy) return;
+    var rows = buildRows();
+    if (!rows.length){ toast('请先输入要写的内容'); return; }
+
+    busy = true;
+    var btn = $('btnGen');
+    var oldLabel = btn.textContent;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span>生成中…';
+
+    try {
+      var L = layout();
+      var K = state.dpi / MM;
+      var groups = [];
+      for (var i = 0; i < rows.length; i += L.rowsPer){
+        groups.push(rows.slice(i, i + L.rowsPer));
+      }
+      if (groups.length > 60){
+        groups = groups.slice(0, 60);
+        toast('内容较长，已生成前 60 页');
+      }
+
+      var sample = '';
+      for (var q = 0; q < rows.length; q++){
+        for (var q2 = 0; q2 < rows[q].length; q2++){
+          if (rows[q][q2] && rows[q][q2].ch) sample += rows[q][q2].ch;
+        }
+      }
+      sample += (state.title || '') + (state.subtitle || '');
+      await ensureFonts(sample);
+      _calCache = {};
+      await sleep(20);
+
+      var pages = $('pages');
+      pages.innerHTML = '';
+      lastPages = [];
+
+      for (var p = 0; p < groups.length; p++){
+        var cv = drawPage(groups[p], L, K);
+        var url = cv.toDataURL('image/png');
+        lastPages.push(url);
+        var img = document.createElement('img');
+        img.className = 'page-img';
+        img.src = url;
+        img.alt = '第 ' + (p + 1) + ' 页';
+        pages.appendChild(img);
+        if (p % 2 === 1) await sleep(0);
+      }
+
+      var total = 0;
+      for (var z = 0; z < rows.length; z++){
+        for (var y = 0; y < rows[z].length; y++) if (rows[z][y]) total++;
+      }
+      $('pvMeta').textContent = '共 ' + total + ' 字 · ' + groups.length + ' 页 · 每页 ' +
+        L.rowsPer + ' 行 × ' + state.cols + ' 格 · 米字格 · A4';
+
+      if (!silent) toast('已生成 ' + groups.length + ' 页');
+      if (window.innerWidth < 1080) {
+        $('pages').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } catch(err){
+      console.error(err);
+      toast('生成失败：' + (err && err.message ? err.message : '未知错误'));
+    } finally {
+      busy = false;
+      btn.disabled = false;
+      btn.textContent = oldLabel;
+    }
+  }
+
+  /* ---------- 导出 PDF（jsPDF 按需加载） ---------- */
+  function loadScriptOnce(src){
+    return new Promise(function(res, rej){
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = function(){ res(); };
+      s.onerror = function(){ rej(new Error('无法加载 ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  async function exportPDF(){
+    if (!lastPages.length){ toast('请先生成字帖'); return; }
+    if (!window.jspdf){
+      try { await loadScriptOnce('js/jspdf.umd.min.js'); }
+      catch(e){ toast('PDF 组件加载失败，请检查网络后重试'); return; }
+    }
+    try {
+      var jsPDF = window.jspdf.jsPDF;
+      var pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+      for (var i = 0; i < lastPages.length; i++){
+        if (i > 0) pdf.addPage();
+        pdf.addImage(lastPages[i], 'PNG', 0, 0, A4W, A4H, undefined, 'FAST');
+      }
+      var name = (state.title || '字帖').replace(/[\\/:*?"<>|]/g, '') + '_米字格.pdf';
+      pdf.save(name);
+      toast('PDF 已导出');
+    } catch(e){
+      console.error(e);
+      toast('导出失败：' + (e && e.message ? e.message : '未知错误'));
+    }
+  }
+
+  function syncSubtitle(){
+    if (!state.subtitleAuto) return;
+    var parts = [];
+    var a = (state.author || '').trim();
+    if (a) parts.push(a);
+    parts.push(FONTS[state.font].label);
+    parts.push((state.pinyin ? '拼音' : '') + '米字格');
+    state.subtitle = parts.join(' · ');
+    var el = $('subtitle');
+    if (el) el.value = state.subtitle;
+  }
+
+  /* ---------- 界面 ---------- */
+  function buildChips(){
+    var fc = $('fontChips');
+    Object.keys(FONTS).forEach(function(k){
+      var b = document.createElement('button');
+      b.className = 'chip' + (k === state.font ? ' on' : '');
+      b.dataset.font = k;
+      b.textContent = FONTS[k].label;
+      if (k === state.font) b.style.fontFamily = '"' + FONTS[k].family + '","KaiTi","STKaiti",serif';
+      b.onclick = function(){
+        state.font = k;
+        [].forEach.call(fc.children, function(x){
+          var on = x.dataset.font === k;
+          x.classList.toggle('on', on);
+          x.style.fontFamily = on
+            ? '"' + FONTS[k].family + '","KaiTi","STKaiti",serif'
+            : '"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+        });
+        syncSubtitle();
+        document.fonts.load('40px "' + FONTS[k].family + '"', '永')
+          .then(function(){ _calCache = {}; generate(true); })
+          .catch(function(){ generate(true); });
+      };
+      fc.appendChild(b);
+    });
+
+    var ic = $('inkChips');
+    Object.keys(INKS).forEach(function(k){
+      var b = document.createElement('button');
+      b.className = 'chip' + (k === state.ink ? ' on' : '');
+      b.dataset.ink = k;
+      b.innerHTML = '<span class="swatch" style="background:' + INKS[k].color + '"></span>' + INKS[k].label;
+      b.onclick = function(){
+        state.ink = k;
+        [].forEach.call(ic.children, function(x){ x.classList.toggle('on', x.dataset.ink === k); });
+        generate(true);
+      };
+      ic.appendChild(b);
+    });
+
+    var gc = $('gridChips');
+    GRID_COLORS.forEach(function(g, i){
+      var b = document.createElement('button');
+      b.className = 'chip' + (i === 0 ? ' on' : '');
+      b.dataset.grid = g.c;
+      b.innerHTML = '<span class="swatch" style="background:' + g.c + '"></span>' + g.label;
+      b.onclick = function(){
+        state.gridColor = g.c;
+        state.gridLabel = g.label;
+        [].forEach.call(gc.children, function(x){ x.classList.toggle('on', x === b); });
+        $('gridName').textContent = g.label;
+        $('gridCustom').value = g.c;
+        generate(true);
+      };
+      gc.appendChild(b);
+    });
+  }
+
+  function bindChips(id, key, cast, after){
+    var box = $(id);
+    box.addEventListener('click', function(ev){
+      var btn = ev.target.closest('.chip');
+      if (!btn) return;
+      var v = btn.dataset[key];
+      if (v === undefined) return;
+      if (key === 'title') state.showTitle = cast(v);
+      else if (key === 'py') state.pinyin = cast(v);
+      else state[key] = v;
+      [].forEach.call(box.children, function(x){ x.classList.toggle('on', x === btn); });
+      if (after) after();
+      generate(true);
+    });
+  }
+
+  function renderLib(){
+    var stage = document.querySelector('.libbar .chip.on').dataset.stage;
+    var kw = ($('libSearch').value || '').trim();
+    var box = $('libList');
+    box.innerHTML = '';
+    var n = 0;
+    LIB.forEach(function(it){
+      if (stage !== 'all' && it.s !== stage) return;
+      if (kw && it.t.indexOf(kw) < 0 && it.a.indexOf(kw) < 0 && it.x.indexOf(kw) < 0) return;
+      n++;
+      var d = document.createElement('div');
+      d.className = 'libitem';
+      d.innerHTML = '<span class="t"></span><span class="a"></span>';
+      d.querySelector('.t').textContent = it.t;
+      d.querySelector('.a').textContent = it.a;
+      d.onclick = function(){
+        state.text = it.x;
+        state.title = it.t;
+        state.author = it.a;
+        state.subtitleAuto = true;
+        $('txt').value = it.x;
+        $('title').value = it.t;
+        syncSubtitle();
+        updateCount();
+        generate(true);
+      };
+      box.appendChild(d);
+    });
+    if (!n){
+      var e = document.createElement('div');
+      e.className = 'libitem';
+      e.style.color = '#8b8b8b';
+      e.textContent = '没有匹配的篇目';
+      box.appendChild(e);
+    }
+  }
+
+  function updateCount(){
+    var lines = splitLines(state.text);
+    var n = 0;
+    lines.forEach(function(l){ n += l.length; });
+    $('cnt').textContent = '共 ' + n + ' 字 · ' + lines.length + ' 行';
+  }
+
+  function init(){
+    buildChips();
+    renderLib();
+
+    $('txt').value = state.text;
+    $('title').value = state.title;
+    $('subtitle').value = state.subtitle;
+    updateCount();
+
+    $('txt').addEventListener('input', function(){ state.text = this.value; updateCount(); });
+    $('title').addEventListener('input', function(){ state.title = this.value; });
+    $('subtitle').addEventListener('input', function(){
+      state.subtitle = this.value;
+      state.subtitleAuto = false;
+    });
+    $('btnClear').onclick = function(){
+      state.text = ''; $('txt').value = ''; state.title = ''; $('title').value = '';
+      updateCount();
+      $('pages').innerHTML = '<div class="empty">左侧填写内容后，点击「生成字帖」</div>';
+      lastPages = [];
+      $('pvMeta').textContent = '—';
+    };
+
+    document.querySelector('.libbar').addEventListener('click', function(ev){
+      var b = ev.target.closest('.chip');
+      if (!b) return;
+      [].forEach.call(this.children, function(x){ x.classList.toggle('on', x === b); });
+      renderLib();
+    });
+    $('libSearch').addEventListener('input', renderLib);
+
+    bindChips('pyChips', 'py', function(v){ return v === '1'; }, syncSubtitle);
+    bindChips('titleChips', 'title', function(v){ return v === '1'; });
+
+    $('gridCustom').addEventListener('input', function(){
+      state.gridColor = this.value;
+      state.gridLabel = '自定义';
+      $('gridName').textContent = this.value.toUpperCase();
+      [].forEach.call($('gridChips').children, function(x){ x.classList.remove('on'); });
+      generate(true);
+    });
+
+    $('cols').addEventListener('change', function(){ state.cols = parseInt(this.value, 10); generate(true); });
+    $('rows').addEventListener('change', function(){
+      state.rows = this.value === 'auto' ? 'auto' : parseInt(this.value, 10);
+      generate(true);
+    });
+    $('mode').addEventListener('change', function(){ state.mode = this.value; generate(true); });
+
+    $('btnGen').onclick = function(){ generate(false); };
+    $('btnPdf').onclick = async function(){
+      if (!lastPages.length) await generate(true);
+      exportPDF();
+    };
+
+    var kick = function(){ setTimeout(function(){ generate(true); }, 60); };
+    if (document.readyState === 'complete') kick();
+    else window.addEventListener('load', kick);
+    setTimeout(function(){ if (!lastPages.length) generate(true); }, 1500);
+  }
+
+  if (document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', init);
+  } else { init(); }
+})();
+</script>
+</body>
+</html>
